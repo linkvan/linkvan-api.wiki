@@ -62,13 +62,20 @@ Current the database has 2 tables that are not currently in use. They don't have
   end
 ```
 
+***
+
 # Data collection
 
 When a user sees a list of facilities, either by searching or by clicking in a specific service:
 
-- Collects latitude/longitude or sets them as 0.
-- Checks cookies for a `non_data_user` key.
-- If `non_data_user` is blank: Sets a UUID to session[:id] if not present; Sets UUID to session[:userid] if not present; Creates an Analytic; Set session[:current_data] to the new analytic id; Creates a ListedOption to each Facility selected to be displayed to the user.
+* Collects latitude/longitude or sets them as 0.
+* Checks cookies for a `non_data_user` key.
+* If `non_data_user` is blank:
+  * Sets a UUID to session[:id] if not present;
+  * Sets UUID to session[:userid] if not present;
+  * Creates an Analytic;
+  * Set session[:current_data] to the new analytic id;
+  * Creates a ListedOption for each Facility selected to be displayed to the user.
 
 ```
       if !cookies[:non_data_user].present?
@@ -104,4 +111,48 @@ When a user sees a list of facilities, either by searching or by clicking in a s
           end
         end
       end
+```
+
+When a user clicks on a facility to see the facility's details:
+
+* If session[:current_data] is present:
+  * Find the Analytic (using current_data which was set as the analytic id);
+  * Sets the Analytic's facility attribute to the current facility id.
+
+```
+  def show
+    @facility = Facility.find(params[:id])
+
+    if session['facilities_category']
+      add_breadcrumb session['facilities_category'], session['facilities_list']
+    end
+    add_breadcrumb @facility.name
+    
+    if session[:current_data].present?
+      @analytic = Analytic.find(session[:current_data])
+      @analytic.facility = @facility.id
+      @analytic.save
+    else
+      puts 'ERROR DATA NOT FOUND'
+    end
+  end
+
+```
+
+When a user clicks on directions in a facility:
+
+* If session[:current_data] is present:
+  * Find the Analytic;
+  * Sets the Analytic's attributes: dirClicked to true, dirType to 'Walking'.
+
+```
+  def directions
+    @facility = Facility.find(params[:id])
+    if session[:current_data].present?
+      @analytic = Analytic.find(session[:current_data])
+      @analytic.dirClicked = true
+      @analytic.dirType = "Walking"
+      @analytic.save
+    end
+  end
 ```
